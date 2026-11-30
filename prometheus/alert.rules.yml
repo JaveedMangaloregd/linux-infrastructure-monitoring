@@ -1,0 +1,70 @@
+groups:
+  - name: infrastructure-alerts
+
+    rules:
+
+      - alert: HighCPUUsage
+        expr: |
+          100 * (
+            1 - avg by(instance) (
+              rate(node_cpu_seconds_total{
+                mode="idle",
+                instance="host.docker.internal:9100"
+              }[5m])
+            )
+          ) > 80
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: High CPU utilization
+          description: CPU utilization has exceeded 80%.
+
+      - alert: HighMemoryUsage
+        expr: |
+          100 * (
+            1 -
+            node_memory_MemAvailable_bytes{
+              instance="host.docker.internal:9100"
+            }
+            /
+            node_memory_MemTotal_bytes{
+              instance="host.docker.internal:9100"
+            }
+          ) > 85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: High memory utilization
+          description: Memory utilization has exceeded 85%.
+
+      - alert: HighDiskUsage
+        expr: |
+          100 * (
+            1 -
+            node_filesystem_avail_bytes{
+              mountpoint="/",
+              instance="host.docker.internal:9100"
+            }
+            /
+            node_filesystem_size_bytes{
+              mountpoint="/",
+              instance="host.docker.internal:9100"
+            }
+          ) > 80
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: High disk utilization
+          description: Root filesystem usage has exceeded 80%.
+
+      - alert: NodeExporterDown
+        expr: up{job="node-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Node Exporter is unavailable
+          description: Prometheus cannot scrape Node Exporter.
